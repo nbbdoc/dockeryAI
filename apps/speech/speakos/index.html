@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpeakOS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            line-height: 1.5;
+            overflow: hidden;
+            height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: center;
+            gap: 40px;
+        }
+
+        #terminal {
+            width: 60%;
+            max-width: 600px;
+            height: 60vh;
+            outline: none;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-family: inherit;
+            font-size: inherit;
+            line-height: inherit;
+            resize: none;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            cursor: text;
+            text-align: justify;
+            overflow-y: auto;
+        }
+
+        .shortcuts {
+            width: 25%;
+            max-width: 300px;
+            background-color: rgba(20, 20, 20, 0.8);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+            font-size: 14px;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            pointer-events: none;
+        }
+
+        .toggle-container {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #333;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .toggle-label {
+            color: #e8f4ff;
+            font-size: 14px;
+            flex: 1;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .ios-toggle {
+            position: relative;
+            width: 50px;
+            height: 28px;
+            background-color: #333;
+            border-radius: 34px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            border: 1px solid #555;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            pointer-events: auto;
+        }
+
+        .ios-toggle.active {
+            background-color: #666;
+            border-color: #666;
+        }
+
+        .ios-toggle-slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 22px;
+            height: 22px;
+            background-color: #fff;
+            border-radius: 50%;
+            transition: transform 0.3s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            pointer-events: none;
+        }
+
+        .ios-toggle.active .ios-toggle-slider {
+            transform: translateX(22px);
+        }
+
+        /* Prevent text selection on all elements except terminal */
+        body *:not(#terminal):not(#terminal *):not(.ios-toggle) {
+            user-select: none !important;
+            -webkit-user-select: none !important;
+            -moz-user-select: none !important;
+            -ms-user-select: none !important;
+        }
+
+        /* Allow only the toggle to be clickable in shortcuts */
+        .shortcuts * {
+            pointer-events: none !important;
+        }
+
+        .shortcuts .ios-toggle {
+            pointer-events: auto !important;
+        }
+
+        .shortcuts h3 {
+            margin-bottom: 15px;
+            color: #e8f4ff;
+            font-size: 16px;
+            text-align: center;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+
+        .shortcut-item {
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .shortcut-key {
+            background-color: #333;
+            color: #e8f4ff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            border: 1px solid #555;
+        }
+
+        .shortcut-desc {
+            color: #ccc;
+            flex: 1;
+            margin-left: 10px;
+        }
+
+        #terminal::selection {
+            background-color: #333;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 20px;
+            background-color: #e8f4ff;
+            animation: blink 1s infinite;
+            vertical-align: text-bottom;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .recording {
+            color: #ff6b6b;
+        }
+
+        .status {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            opacity: 0.8;
+            background-color: rgba(0, 0, 0, 0.8);
+            padding: 8px 16px;
+            border-radius: 4px;
+            border: 1px solid #333;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="terminal" contenteditable="true" spellcheck="false"></div>
+    <div class="shortcuts">
+        <div class="toggle-container">
+            <span class="toggle-label">Auto-copy on select</span>
+            <div class="ios-toggle" id="autoCopyToggle">
+                <div class="ios-toggle-slider"></div>
+            </div>
+        </div>
+        <h3>Keyboard Shortcuts</h3>
+        <div class="shortcut-item">
+            <span class="shortcut-key">Ctrl+K</span>
+            <span class="shortcut-desc">Start/Stop speech</span>
+        </div>
+        <div class="shortcut-item">
+            <span class="shortcut-key">Esc</span>
+            <span class="shortcut-desc">Stop recording</span>
+        </div>
+        <div class="shortcut-item">
+            <span class="shortcut-key">Delete</span>
+            <span class="shortcut-desc">Clear page</span>
+        </div>
+        <div class="shortcut-item">
+            <span class="shortcut-key">Mouse select</span>
+            <span class="shortcut-desc">Auto copy text</span>
+        </div>
+        <div class="shortcut-item">
+            <span class="shortcut-key">0.8s silence</span>
+            <span class="shortcut-desc">Auto period</span>
+        </div>
+    </div>
+    <div class="status" id="status">Press Ctrl+K to start speech recognition</div>
+
+    <script>
+        const terminal = document.getElementById('terminal');
+        const status = document.getElementById('status');
+        let recognition = null;
+        let isRecording = false;
+        let lastText = '';
+        let silenceTimer = null;
+        let lastSpeechTime = Date.now();
+        const SILENCE_THRESHOLD = 800; // 0.8 seconds
+        let capitalizeNext = false;
+        let interimSpan = null;
+        let isRestarting = false; // Track if we're restarting to avoid status flash
+        let autoCopyEnabled = false; // Toggle for auto-copy feature
+
+        // Initialize cursor
+        function updateCursor() {
+            const selection = window.getSelection();
+            if (selection.rangeCount === 0) {
+                terminal.focus();
+            }
+        }
+
+        // Check if browser supports speech recognition
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                isRecording = true;
+                terminal.classList.add('recording');
+                // Only update status if not restarting (to avoid flash)
+                if (!isRestarting) {
+                    status.textContent = 'Listening...';
+                }
+            };
+
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                let finalTranscript = '';
+
+                // Reset silence timer when we get speech
+                lastSpeechTime = Date.now();
+                clearTimeout(silenceTimer);
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                if (finalTranscript) {
+                    // Remove interim span if it exists
+                    if (interimSpan) {
+                        interimSpan.remove();
+                        interimSpan = null;
+                    }
+                    
+                    console.log('Before capitalization:', finalTranscript, 'capitalizeNext:', capitalizeNext);
+                    
+                    // Capitalize first letter if needed
+                    if (capitalizeNext) {
+                        // Trim leading spaces and capitalize first letter
+                        finalTranscript = finalTranscript.trim();
+                        if (finalTranscript.length > 0) {
+                            finalTranscript = finalTranscript.charAt(0).toUpperCase() + finalTranscript.slice(1);
+                        }
+                        capitalizeNext = false;
+                        console.log('After capitalization:', finalTranscript);
+                    }
+                    
+                    // Process final transcript for punctuation
+                    const processedText = processPunctuation(finalTranscript);
+                    insertText(processedText);
+                    lastText = processedText;
+                    
+                    // Apply capitalization to the entire text content after insertion
+                    setTimeout(() => {
+                        const fullText = terminal.textContent;
+                        const capitalizedText = capitalizeSentences(fullText);
+                        if (fullText !== capitalizedText) {
+                            terminal.textContent = capitalizedText;
+                            // Restore cursor position
+                            const selection = window.getSelection();
+                            const range = document.createRange();
+                            range.selectNodeContents(terminal);
+                            range.collapse(false);
+                            selection.removeAllRanges();
+                            selection.addRange(range);
+                        }
+                    }, 10);
+                    
+                    // Start silence detection timer
+                    startSilenceTimer();
+                }
+
+                if (interimTranscript) {
+                    // Remove previous interim span if it exists
+                    if (interimSpan) {
+                        interimSpan.remove();
+                    }
+                    
+                    // Create new interim span
+                    interimSpan = document.createElement('span');
+                    interimSpan.style.color = '#888'; // Gray color for interim text
+                    interimSpan.textContent = interimTranscript;
+                    
+                    // Insert at cursor position
+                    const selection = window.getSelection();
+                    const range = selection.getRangeAt(0);
+                    range.insertNode(interimSpan);
+                    range.collapse(false);
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                    
+                    status.textContent = 'Listening...';
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                
+                // Handle no-speech error gracefully - just restart recognition
+                if (event.error === 'no-speech') {
+                    if (isRecording) {
+                        isRestarting = true; // Prevent status flash
+                        // Restart recognition after a short delay
+                        setTimeout(() => {
+                            if (isRecording) {
+                                try {
+                                    recognition.start();
+                                    isRestarting = false; // Reset flag
+                                } catch (e) {
+                                    console.log('Failed to restart recognition:', e);
+                                    isRestarting = false;
+                                }
+                            }
+                        }, 100);
+                    }
+                } else {
+                    // For other errors, stop recording
+                    stopRecording();
+                    status.textContent = `Error: ${event.error}`;
+                }
+            };
+
+            recognition.onend = () => {
+                // Keep recognition running indefinitely if still recording
+                if (isRecording) {
+                    try {
+                        isRestarting = true; // Prevent status flash during restart
+                        recognition.start();
+                        isRestarting = false; // Reset flag
+                    } catch (e) {
+                        console.log('Recognition restart failed:', e);
+                        // Try again after a delay
+                        setTimeout(() => {
+                            if (isRecording) {
+                                try {
+                                    recognition.start();
+                                    isRestarting = false;
+                                } catch (e2) {
+                                    console.log('Second restart failed:', e2);
+                                    isRestarting = false;
+                                    stopRecording();
+                                    status.textContent = 'Press Ctrl+K to start speech recognition';
+                                }
+                            }
+                        }, 1000);
+                    }
+                }
+            };
+
+            // Handle speech end events for silence detection
+            recognition.onspeechend = () => {
+                startSilenceTimer();
+            };
+
+            recognition.onnomatch = () => {
+                startSilenceTimer();
+            };
+        } else {
+            status.textContent = 'Speech recognition not supported in this browser';
+        }
+
+        function startSilenceTimer() {
+            clearTimeout(silenceTimer);
+            silenceTimer = setTimeout(() => {
+                const timeSinceLastSpeech = Date.now() - lastSpeechTime;
+                if (timeSinceLastSpeech >= SILENCE_THRESHOLD && isRecording) {
+                    handleSilenceDetected();
+                }
+            }, SILENCE_THRESHOLD);
+        }
+
+        function handleSilenceDetected() {
+            const currentText = terminal.textContent;
+            
+            // Add period if last character isn't already punctuation
+            if (currentText && !currentText.match(/[.!?]\s*$/)) {
+                insertText('. ');
+                
+                // Set flag to capitalize next speech input
+                capitalizeNext = true;
+                console.log('Silence detected - set capitalizeNext to true');
+            }
+        }
+
+        function processPunctuation(text) {
+            // Add punctuation based on speech patterns
+            text = text.replace(/\s+(period|dot)\s+/gi, '.');
+            text = text.replace(/\s+(comma)\s+/gi, ', ');
+            text = text.replace(/\s+(question mark)\s+/gi, '?');
+            text = text.replace(/\s+(exclamation mark|exclamation point)\s+/gi, '!');
+            text = text.replace(/\s+(new line|newline)\s+/gi, '\n');
+            text = text.replace(/\s+(colon)\s+/gi, ': ');
+            text = text.replace(/\s+(semicolon)\s+/gi, '; ');
+            
+            // Handle cases where punctuation is at the end
+            text = text.replace(/\s+(period|dot)$/gi, '.');
+            text = text.replace(/\s+(comma)$/gi, ', ');
+            text = text.replace(/\s+(question mark)$/gi, '?');
+            text = text.replace(/\s+(exclamation mark|exclamation point)$/gi, '!');
+            text = text.replace(/\s+(new line|newline)$/gi, '\n');
+            text = text.replace(/\s+(colon)$/gi, ': ');
+            text = text.replace(/\s+(semicolon)$/gi, '; ');
+            
+            // Clean up double spaces around punctuation (but preserve comma space)
+            text = text.replace(/\s+([.!?])\s+/g, '$1 ');
+            text = text.replace(/\s+([.!?])$/g, '$1');
+            
+            return text;
+        }
+        
+        function capitalizeSentences(text) {
+            // Capitalize first letter of sentences and after punctuation
+            return text.replace(/(^|[.!?]\s+)([a-z])/g, (match, punctuation, letter) => {
+                return punctuation + letter.toUpperCase();
+            });
+        }
+
+        function insertText(text) {
+            const selection = window.getSelection();
+            const range = selection.getRangeAt(0);
+            const textNode = document.createTextNode(text);
+            range.insertNode(textNode);
+            range.collapse(false);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+
+
+
+
+        function startRecording() {
+            if (!recognition) return;
+
+            // Add period to last sentence if needed (but don't add if already ends with punctuation and space)
+            const currentText = terminal.textContent;
+            if (currentText && !currentText.match(/[.!?]\s*$/)) {
+                insertText('. ');
+            }
+
+            recognition.start();
+        }
+
+        function stopRecording() {
+            if (recognition && isRecording) {
+                recognition.stop();
+            }
+            isRecording = false;
+            isRestarting = false; // Reset flag
+            terminal.classList.remove('recording');
+            clearTimeout(silenceTimer);
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            // Ctrl+K for speech recognition
+            if (e.ctrlKey && e.key === 'k') {
+                e.preventDefault();
+                if (isRecording) {
+                    stopRecording();
+                    status.textContent = 'Press Ctrl+K to start speech recognition';
+                } else {
+                    startRecording();
+                }
+            }
+            
+            // Esc to stop recording
+            if (e.key === 'Escape' && isRecording) {
+                e.preventDefault();
+                stopRecording();
+                status.textContent = 'Press Ctrl+K to start speech recognition';
+            }
+            
+            // Delete key to clear page
+            if (e.key === 'Delete') {
+                e.preventDefault();
+                terminal.textContent = '';
+                status.textContent = 'Page cleared - Press Ctrl+K to start speech recognition';
+            }
+        });
+
+        // Handle text selection and copy
+        document.addEventListener('mouseup', () => {
+            if (!autoCopyEnabled) return;
+            
+            const selection = window.getSelection();
+            if (selection.toString().length > 0) {
+                try {
+                    document.execCommand('copy');
+                    status.textContent = `Copied: ${selection.toString().substring(0, 30)}${selection.toString().length > 30 ? '...' : ''}`;
+                    setTimeout(() => {
+                        status.textContent = isRecording ? 'Listening...' : 'Press Ctrl+K to start speech recognition';
+                    }, 2000);
+                } catch (err) {
+                    console.error('Failed to copy text:', err);
+                }
+            }
+        });
+
+        // Handle auto-copy toggle
+        const autoCopyToggle = document.getElementById('autoCopyToggle');
+        autoCopyToggle.addEventListener('click', (e) => {
+            e.stopPropagation(); // Prevent event bubbling
+            autoCopyEnabled = !autoCopyEnabled;
+            autoCopyToggle.classList.toggle('active');
+            status.textContent = autoCopyEnabled ? 'Auto-copy enabled' : 'Auto-copy disabled';
+            setTimeout(() => {
+                status.textContent = isRecording ? 'Listening...' : 'Press Ctrl+K to start speech recognition';
+            }, 1500);
+        });
+
+        // Prevent any text selection or focus outside terminal
+        document.addEventListener('selectstart', (e) => {
+            // Allow selection only within terminal
+            if (!e.target.closest('#terminal')) {
+                e.preventDefault();
+            }
+        });
+
+        // Prevent clicks on non-terminal elements from focusing them
+        document.addEventListener('click', (e) => {
+            // Only allow clicks on terminal and toggle
+            if (!e.target.closest('#terminal') && !e.target.closest('.ios-toggle')) {
+                e.preventDefault();
+                // Refocus terminal
+                terminal.focus();
+            }
+        });
+
+        // Prevent focus on any element except terminal
+        document.addEventListener('focusin', (e) => {
+            if (e.target !== terminal && !e.target.closest('.ios-toggle')) {
+                e.preventDefault();
+                terminal.focus();
+            }
+        });
+
+        // Initialize
+        terminal.focus();
+        updateCursor();
+
+        // Prevent default paste behavior to maintain formatting
+        terminal.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const text = e.clipboardData.getData('text/plain');
+            insertText(text);
+        });
+    </script>
+</body>
+</html>

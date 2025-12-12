@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title>dockeryAI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="favicon.ico"> 
+  <link rel='stylesheet' href='https://fonts.googleapis.com/css?family=Roboto:400,300,700'>
+  <link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/ionicons/2.0.1/css/ionicons.min.css'>
+  <link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.2.3/animate.min.css'>
+   <link rel="stylesheet" href="./index/cloud.css">
+</head>
+<body>
+<div class="mobile-wrap">
+	<div class="mobile clearfix">
+		
+		<div class="header">
+			<span class="ion-ios-navicon pull-left"><i></i></span>
+			<span class="title">dockeryAI</span>
+			<span class="ion-ios-search pull-right"></span>
+			<div class="search">
+			<form method="post">
+				<input type="search" id="header-search" name="header-search" placeholder="Search Here">
+			</form>
+			</div>
+		</div>
+		
+		<div class="sidebar">
+			<div class="sidebar-overlay"></div>
+			<div class="sidebar-content">
+				<div class="sidebar-menu">
+					<div class="menu-section">
+						<h4>Apps</h4>
+						<ul class="menu-list">
+							<li class="menu-category" data-category="camera">
+								<span class="menu-label"><span class="ion-ios-camera-outline"></span> Camera</span>
+								<ul class="submenu">
+									<li class="menu-item"><a href="apps/camera/motion/index.html"><span class="ion-ios-folder-outline"></span> Motion</a></li>
+									<li class="menu-item"><a href="apps/camera/quickcam/index.html"><span class="ion-ios-folder-outline"></span> QuickCam</a></li>
+									<li class="menu-item"><a href="apps/camera/qr-handshake/index.html"><span class="ion-ios-folder-outline"></span> QR Handshake</a></li>
+									<li class="menu-item"><a href="apps/camera/qr-ticket/index.html"><span class="ion-ios-folder-outline"></span> QR Ticket</a></li>
+								</ul>
+							</li>
+							<li class="menu-category" data-category="speech">
+								<span class="menu-label"><span class="ion-ios-mic-outline"></span> Speech</span>
+								<ul class="submenu">
+									<li class="menu-item"><a href="apps/speech/speakos/index.html"><span class="ion-ios-folder-outline"></span> SpeakOS</a></li>
+								</ul>
+							</li>
+							<li class="menu-category" data-category="touch">
+								<span class="menu-label"><span class="ion-ios-photos-outline"></span> Touch</span>
+								<ul class="submenu">
+									<li class="menu-item"><a href="apps/touch/pos/index.html"><span class="ion-ios-folder-outline"></span> POS</a></li>
+								</ul>
+							</li>
+			
+							<li class="menu-category" data-category="location">
+								<span class="menu-label"><span class="ion-ios-location-outline"></span> Location</span>
+								<ul class="submenu">
+									
+									<li class="menu-item"><a href="apps/location/pluscoda/index.html"><span class="ion-ios-folder-outline"></span>Network</a></li>
+									
+								</ul>
+							</li>
+
+						</ul>
+					</div>
+					<div class="menu-section">
+						<h4>Pages</h4>
+						<ul class="menu-list">
+							
+							<li class="menu-item"><a href="pages/starry/starry.html"><span class="ion-ios-folder-outline"></span> Starry</a></li>
+							
+							
+						</ul>
+					</div>
+					<div class="menu-section">
+						<h4>Config</h4>
+						<ul class="menu-list">
+							<li class="menu-item"><a href="#config"><span class="ion-ios-gear-outline"></span> Settings</a></li>
+							<li class="menu-item"><a href="index/clear.html"><span class="ion-ios-gear-outline"></span> Data</a></li>
+						</ul>
+					</div>
+				</div>
+			</div>
+		</div>
+		
+		<div class="content">
+			<div class="html welcome visible">
+			</div>
+		</div>
+		
+		<div class="nav">
+			<a href="#config" class="nav-item nav-count-1"><i class="ion-ios-gear-outline"></i><span class="invisible">Config</span></a>
+			
+			<a href="#motion" class="nav-item nav-count-3"><i class="ion-ios-camera-outline"></i><span class="invisible">Motion</span></a>
+			<a href="#askai" class="nav-item nav-count-2"><i class="ion-ios-mic-outline"></i><span class="invisible">Ask AI</span></a>
+			<a href="#speakos" class="nav-item nav-count-4"><i class="ion-ios-book-outline"></i><span class="invisible">speakOS</span></a>
+			<a href="#toggle" class="mask"><i class="ion-ios-plus-empty"></i></a>
+		</div>
+	</div>
+ <div class="search-modal">
+   <div class="search-modal-overlay"></div>
+   <div class="search-modal-content">
+      <form method="post">
+        <input type="search" id="modal-search" name="modal-search" placeholder="">
+      </form>
+      <div class="search-suggestions"></div>
+    </div>
+ </div>
+ <div class="askai-modal">
+   <div class="askai-modal-overlay"></div>
+   <div class="askai-modal-content">
+     <div id="askai-content"></div>
+   </div>
+ </div>
+<script src='./index/jquery.js'></script>
+
+<script src='./index/qrcode.js'></script>
+<script src='./index/jsQR.js'></script>
+   <script  src="./index/cloud.js"></script>
+
+</body>
+</html>

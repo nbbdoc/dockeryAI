@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Background square -->
+    <rect width="200" height="200" rx="20" fill="#4F46E5"/>
+    
+    <!-- QR code like pattern -->
+    <rect x="50" y="50" width="20" height="20" fill="white"/>
+    <rect x="70" y="50" width="60" height="20" fill="white"/>
+    <rect x="130" y="50" width="20" height="20" fill="white"/>
+    
+    <rect x="50" y="70" width="20" height="60" fill="white"/>
+    <rect x="70" y="70" width="60" height="60" fill="white" fill-opacity="0.2"/>
+    <rect x="130" y="70" width="20" height="60" fill="white"/>
+    
+    <rect x="70" y="130" width="60" height="20" fill="white"/>
+    <rect x="50" y="130" width="20" height="20" fill="white"/>
+    <rect x="130" y="130" width="20" height="20" fill="white"/>
+    
+    <!-- Text -->
+    <text x="100" y="180" font-family="Arial" font-size="14" font-weight="bold" text-anchor="middle" fill="white">QR Access</text>
+</svg>

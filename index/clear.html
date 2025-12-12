@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Clear LocalStorage Data</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="icon" type="image/x-icon" href="/projects/favicon.ico"> 
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    .item { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+    button { margin: 5px; padding: 5px 10px; }
+  </style>
+</head>
+<body>
+  <h1>LocalStorage Data</h1>
+  <div id="data-list"></div>
+  <button onclick="clearAll()">Clear All</button>
+  <button onclick="refresh()">Refresh</button>
+
+  <script>
+    function refresh() {
+      const list = document.getElementById('data-list');
+      list.innerHTML = '';
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        const value = localStorage.getItem(key);
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.innerHTML = `<strong>${key}</strong>: ${value} <button onclick="deleteKey('${key}')">Delete</button>`;
+        list.appendChild(div);
+      }
+    }
+
+    function deleteKey(key) {
+      localStorage.removeItem(key);
+      refresh();
+    }
+
+    function clearAll() {
+      localStorage.clear();
+      refresh();
+    }
+
+    refresh();
+  </script>
+</body>
+</html></content>
+<parameter name="filePath">/opt/lampp/htdocs/clear.html

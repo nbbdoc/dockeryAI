@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan QR</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f4f4f4; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .btn { background: #007bff; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; margin: 5px; }
+        .btn:hover { background: #0056b3; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 20px; border-radius: 8px; max-width: 90%; text-align: center; }
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #28a745; color: white; padding: 10px; border-radius: 5px; display: none; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs/qrcode.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>Scan QR Code</h1>
+        <div id="reader" style="width: 100%;"></div>
+        <div style="margin-top: 10px;">
+            <button id="stop-scan" class="btn" style="background: #dc3545;">Stop Scan</button>
+            <button id="start-scan" class="btn" style="background: #28a745; display: none;">Start Scan</button>
+        </div>
+        <a href="index.html"><button class="btn">Back to Dashboard</button></a>
+    </div>
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span id="modal-close" style="float:right; cursor:pointer;">&times;</span>
+            <h2>Response QR - Scan on initiating device</h2>
+            <div id="response-qr"></div>
+            <button id="done-btn" class="btn" style="background: #28a745; margin-top: 10px;">Done</button>
+        </div>
+    </div>
+    <div id="toast" class="toast"></div>
+    <script>
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 3000);
+        }
+        let html5QrcodeScanner;
+        let isScanning = true;
+        let lastScanTime = 0;
+        
+        function onScanSuccess(decodedText, decodedResult) {
+            if (!isScanning) return;
+            
+            // Prevent flood scanning - only allow one scan per 3 seconds
+            const now = Date.now();
+            if (now - lastScanTime < 3000) return;
+            lastScanTime = now;
+            
+            try {
+                const data = JSON.parse(decodedText);
+                if (data.type === 'register') {
+                    let devices = JSON.parse(localStorage.getItem('devices') || '[]');
+                    if (!devices.find(d => d.id === data.id)) {
+                        devices.push({ id: data.id, name: data.name });
+                        localStorage.setItem('devices', JSON.stringify(devices));
+                        showToast('Device registered - redirecting to dashboard...');
+                        setTimeout(() => window.location.href = 'index.html', 2000);
+                    } else {
+                        showToast('Device already exists');
+                    }
+                } else if (data.type === 'token') {
+                    let tokens = JSON.parse(localStorage.getItem('tokens') || '[]');
+                    const token = tokens.find(t => t.id === data.id);
+                    if (token && Date.now() < token.expiry) {
+                        token.used = true;
+                        localStorage.setItem('tokens', JSON.stringify(tokens));
+                        showToast('Token redeemed - redirecting to dashboard...');
+                        setTimeout(() => window.location.href = 'index.html', 2000);
+                    } else {
+                        showToast('Token invalid or expired');
+                    }
+                } else if (data.type === 'sync') {
+                    if (data.devices) {
+                        let devices = JSON.parse(localStorage.getItem('devices') || '[]');
+                        devices = [...devices, ...data.devices.filter(d => !devices.find(dd => dd.id === d.id))];
+                        localStorage.setItem('devices', JSON.stringify(devices));
+                    }
+                    if (data.tokens) {
+                        let tokens = JSON.parse(localStorage.getItem('tokens') || '[]');
+                        tokens = [...tokens, ...data.tokens.filter(t => !tokens.find(tt => tt.id === t.id))];
+                        localStorage.setItem('tokens', JSON.stringify(tokens));
+                    }
+                    showToast('Data synced - redirecting to dashboard...');
+                    setTimeout(() => window.location.href = 'index.html', 2000);
+                } else if (data.type === 'handshake_challenge') {
+                    const response = CryptoJS.HmacSHA256(data.nonce, 'temp-secret').toString();
+                    const respData = { type: 'handshake_response', nonce: data.nonce, response, deviceName: data.deviceName };
+                    const isDesktop = window.innerWidth > 768;
+                    const qrSize = isDesktop ? 400 : 256;
+                    new QRCode(document.getElementById('response-qr'), {
+                        text: JSON.stringify(respData),
+                        width: qrSize,
+                        height: qrSize
+                    });
+                    document.getElementById('modal').style.display = 'flex';
+                    showToast('Response QR generated - scan back on initiating device');
+                }
+            } catch (e) {
+                console.error('QR parse error:', e);
+                showToast('Invalid QR: ' + e.message);
+            }
+        }
+        
+        function startScanning() {
+            html5QrcodeScanner = new Html5Qrcode("reader", { 
+                formatsToSupport: [0], // QR_CODE format only
+                experimentalFeatures: {
+                    useBarCodeDetectorIfSupported: true
+                }
+            });
+            
+            Html5Qrcode.getCameras().then(devices => {
+                if (devices && devices.length) {
+                    // Try to find back camera on mobile devices
+                    let cameraId = devices[0].id; // fallback to first camera
+                    const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+                    
+                    if (isMobile) {
+                        // Look for back camera (usually contains "back" or "environment" in label)
+                        const backCamera = devices.find(device => 
+                            device.label.toLowerCase().includes('back') || 
+                            device.label.toLowerCase().includes('environment') ||
+                            device.facingMode === 'environment'
+                        );
+                        if (backCamera) {
+                            cameraId = backCamera.id;
+                        }
+                    }
+                    
+                    html5QrcodeScanner.start(
+                        cameraId, 
+                        { 
+                            fps: 30, 
+                            qrbox: { width: 300, height: 300 }
+                        },
+                        onScanSuccess,
+                        () => {} // No error callback needed
+                    ).then(() => {
+                        isScanning = true;
+                        document.getElementById('stop-scan').style.display = 'inline-block';
+                        document.getElementById('start-scan').style.display = 'none';
+                    }).catch((err) => {
+                        console.error('Unable to start scanning:', err);
+                        showToast('Unable to access camera');
+                    });
+                }
+            }).catch(err => {
+                console.error('No camera found:', err);
+                showToast('No camera found');
+            });
+        }
+        
+        function stopScanning() {
+            if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
+                html5QrcodeScanner.stop().then(() => {
+                    isScanning = false;
+                    document.getElementById('stop-scan').style.display = 'none';
+                    document.getElementById('start-scan').style.display = 'inline-block';
+                }).catch((err) => {
+                    console.error('Failed to stop scanning:', err);
+                });
+            }
+        }
+        
+        // Start scanning on page load
+        startScanning();
+        if (document.getElementById('modal-close')) {
+            document.getElementById('modal-close').onclick = () => document.getElementById('modal').style.display = 'none';
+        }
+        document.getElementById('stop-scan').onclick = stopScanning;
+        document.getElementById('start-scan').onclick = startScanning;
+        
+        document.addEventListener('click', function(e) {
+            if (e.target && e.target.id === 'done-btn') {
+                window.location.href = 'index.html';
+            }
+        });
+    </script>
+</body>
+</html>

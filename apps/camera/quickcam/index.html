@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <link rel="icon" type="image/x-icon" href="/projects/favicon.ico"> 
+    <title>QuickCam - Mobile Photo Capture</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 100%;
+            padding: 20px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .camera-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .camera-preview {
+            width: 100%;
+            max-width: 400px;
+            height: 300px;
+            background: #000;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            display: none;
+            position: relative;
+        }
+
+        .camera-preview.active {
+            display: block;
+        }
+
+        .camera-preview video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .camera-preview canvas {
+            display: none;
+        }
+
+        .camera-status {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+        }
+
+        .capture-btn {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #ff6b6b, #ee5a24);
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(238, 90, 36, 0.4);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .capture-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(238, 90, 36, 0.5);
+        }
+
+        .capture-btn:active {
+            transform: translateY(-2px);
+        }
+
+        .capture-icon {
+            font-size: 3rem;
+        }
+
+        .gallery-section {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .gallery-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .gallery-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .gallery-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .sort-btn, .clear-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-height: 44px;
+            min-width: 44px;
+        }
+
+        .sort-btn {
+            background: #4ecdc4;
+            color: white;
+        }
+
+        .sort-btn:hover {
+            background: #45b7b8;
+        }
+
+        .clear-btn {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .clear-btn:hover {
+            background: #ee5a24;
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .image-item {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f8f9fa;
+            aspect-ratio: 1;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .image-item:hover {
+            transform: scale(1.05);
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-actions {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .image-item:hover .image-actions {
+            opacity: 1;
+        }
+
+        .download-btn, .delete-btn {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 5px;
+            min-height: 44px;
+            min-width: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .download-btn:hover, .delete-btn:hover {
+            transform: scale(1.2);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            max-width: 90%;
+            max-height: 90%;
+            position: relative;
+        }
+
+        .modal-content img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 10px;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: -40px;
+            right: 0;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+            min-height: 44px;
+            min-width: 44px;
+        }
+
+        .stats {
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .stats-text {
+            font-size: 1.1rem;
+            color: #666;
+        }
+
+        .stats-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .capture-btn {
+                width: 150px;
+                height: 150px;
+                font-size: 1rem;
+            }
+
+            .capture-icon {
+                font-size: 2.5rem;
+            }
+
+            .camera-preview {
+                max-width: 100%;
+                height: 200px;
+            }
+
+            .image-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+                gap: 10px;
+            }
+
+            .gallery-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .gallery-controls {
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .image-grid {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+                gap: 8px;
+            }
+
+            .sort-btn, .clear-btn {
+                padding: 10px 15px;
+                font-size: 0.8rem;
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>📸 QuickCam</h1>
+            <p>Tap to capture, swipe to organize</p>
+        </header>
+
+        <div class="stats">
+            <div class="stats-text">Photos Captured</div>
+            <div class="stats-number" id="photoCount">0</div>
+        </div>
+
+        <section class="camera-section">
+            <div class="camera-preview" id="cameraPreview">
+                <video id="videoElement" autoplay playsinline></video>
+                <canvas id="canvasElement"></canvas>
+                <div class="camera-status" id="cameraStatus">Camera Ready</div>
+            </div>
+            <button class="capture-btn" id="captureBtn">
+                <span class="capture-icon">📷</span>
+                <span id="captureBtnText">Capture Photo</span>
+            </button>
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden">
+        </section>
+
+        <section class="gallery-section">
+            <div class="gallery-header">
+                <h2 class="gallery-title">My Photos</h2>
+                <div class="gallery-controls">
+                    <button class="sort-btn" id="sortBtn">📅 Sort by Date</button>
+                    <button class="clear-btn" id="clearBtn">🗑️ Clear All</button>
+                </div>
+            </div>
+            <div id="galleryContent">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📸</div>
+                    <h3>No photos yet</h3>
+                    <p>Tap the camera button to capture your first photo!</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="modal" id="imageModal">
+        <div class="modal-content">
+            <button class="modal-close" id="modalClose">✕</button>
+            <img id="modalImage" src="" alt="Full size image">
+        </div>
+    </div>
+
+    <script>
+        class PhotoManager {
+            constructor() {
+                this.photos = [];
+                this.sortOrder = 'desc';
+                this.stream = null;
+                this.isMobile = this.detectMobile();
+                this.init();
+            }
+
+            detectMobile() {
+                return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
+                       (window.innerWidth <= 768 && 'ontouchstart' in window);
+            }
+
+            init() {
+                this.loadPhotos();
+                this.setupEventListeners();
+                this.updateGallery();
+                this.updateStats();
+                
+                if (!this.isMobile) {
+                    this.initWebcam();
+                }
+            }
+
+            setupEventListeners() {
+                const captureBtn = document.getElementById('captureBtn');
+                const cameraInput = document.getElementById('cameraInput');
+                const sortBtn = document.getElementById('sortBtn');
+                const clearBtn = document.getElementById('clearBtn');
+                const modal = document.getElementById('imageModal');
+                const modalClose = document.getElementById('modalClose');
+
+                captureBtn.addEventListener('click', () => this.handleCapture());
+                cameraInput.addEventListener('change', (e) => this.handlePhotoCapture(e));
+                sortBtn.addEventListener('click', () => this.toggleSort());
+                clearBtn.addEventListener('click', () => this.clearAllPhotos());
+                modalClose.addEventListener('click', () => this.closeModal());
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) this.closeModal();
+                });
+            }
+
+            async initWebcam() {
+                const videoElement = document.getElementById('videoElement');
+                const cameraPreview = document.getElementById('cameraPreview');
+                const cameraStatus = document.getElementById('cameraStatus');
+                const captureBtnText = document.getElementById('captureBtnText');
+
+                try {
+                    this.stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { 
+                            facingMode: 'user',
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        } 
+                    });
+                    
+                    videoElement.srcObject = this.stream;
+                    cameraPreview.classList.add('active');
+                    cameraStatus.textContent = 'Camera Ready';
+                    captureBtnText.textContent = 'Take Photo';
+                } catch (error) {
+                    console.error('Camera access denied:', error);
+                    cameraStatus.textContent = 'Camera unavailable';
+                    captureBtnText.textContent = 'Upload Photo';
+                    
+                    // Fallback to file input
+                    setTimeout(() => {
+                        cameraPreview.classList.remove('active');
+                    }, 2000);
+                }
+            }
+
+            handleCapture() {
+                if (this.isMobile || !this.stream) {
+                    // Mobile or no webcam - use file input
+                    document.getElementById('cameraInput').click();
+                } else {
+                    // Desktop with webcam - instant capture
+                    this.captureFromWebcam();
+                }
+            }
+
+            captureFromWebcam() {
+                const videoElement = document.getElementById('videoElement');
+                const canvasElement = document.getElementById('canvasElement');
+                const cameraStatus = document.getElementById('cameraStatus');
+                
+                canvasElement.width = videoElement.videoWidth;
+                canvasElement.height = videoElement.videoHeight;
+                
+                const context = canvasElement.getContext('2d');
+                context.drawImage(videoElement, 0, 0);
+                
+                canvasElement.toBlob((blob) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const photo = {
+                            id: Date.now(),
+                            data: e.target.result,
+                            timestamp: new Date().toISOString(),
+                            name: `webcam_photo_${Date.now()}.jpg`
+                        };
+                        
+                        this.photos.push(photo);
+                        this.savePhotos();
+                        this.updateGallery();
+                        this.updateStats();
+                        
+                        // Flash effect
+                        cameraStatus.textContent = 'Photo Captured!';
+                        setTimeout(() => {
+                            cameraStatus.textContent = 'Camera Ready';
+                        }, 1000);
+                    };
+                    reader.readAsDataURL(blob);
+                }, 'image/jpeg', 0.9);
+            }
+
+            handlePhotoCapture(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const photo = {
+                        id: Date.now(),
+                        data: e.target.result,
+                        timestamp: new Date().toISOString(),
+                        name: file.name || `photo_${Date.now()}.jpg`
+                    };
+                    
+                    this.photos.push(photo);
+                    this.savePhotos();
+                    this.updateGallery();
+                    this.updateStats();
+                    
+                    event.target.value = '';
+                };
+                reader.readAsDataURL(file);
+            }
+
+            savePhotos() {
+                try {
+                    localStorage.setItem('quickcam_photos', JSON.stringify(this.photos));
+                } catch (e) {
+                    console.error('Failed to save photos:', e);
+                    alert('Storage full! Please delete some photos to make space.');
+                }
+            }
+
+            loadPhotos() {
+                try {
+                    const saved = localStorage.getItem('quickcam_photos');
+                    if (saved) {
+                        this.photos = JSON.parse(saved);
+                    }
+                } catch (e) {
+                    console.error('Failed to load photos:', e);
+                    this.photos = [];
+                }
+            }
+
+            toggleSort() {
+                this.sortOrder = this.sortOrder === 'desc' ? 'asc' : 'desc';
+                const sortBtn = document.getElementById('sortBtn');
+                sortBtn.textContent = this.sortOrder === 'desc' ? '📅 Sort by Date' : '📅 Sort Oldest';
+                this.updateGallery();
+            }
+
+            getSortedPhotos() {
+                return [...this.photos].sort((a, b) => {
+                    const dateA = new Date(a.timestamp);
+                    const dateB = new Date(b.timestamp);
+                    return this.sortOrder === 'desc' ? dateB - dateA : dateA - dateB;
+                });
+            }
+
+            updateGallery() {
+                const galleryContent = document.getElementById('galleryContent');
+                const sortedPhotos = this.getSortedPhotos();
+
+                if (sortedPhotos.length === 0) {
+                    galleryContent.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📸</div>
+                            <h3>No photos yet</h3>
+                            <p>Tap the camera button to capture your first photo!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const imageGrid = document.createElement('div');
+                imageGrid.className = 'image-grid';
+
+                sortedPhotos.forEach(photo => {
+                    const imageItem = document.createElement('div');
+                    imageItem.className = 'image-item fade-in';
+                    imageItem.innerHTML = `
+                        <img src="${photo.data}" alt="${photo.name}" onclick="photoManager.viewPhoto('${photo.id}')">
+                        <div class="image-actions">
+                            <button class="download-btn" onclick="photoManager.downloadPhoto('${photo.id}')" title="Download">⬇️</button>
+                            <button class="delete-btn" onclick="photoManager.deletePhoto('${photo.id}')" title="Delete">🗑️</button>
+                        </div>
+                    `;
+                    imageGrid.appendChild(imageItem);
+                });
+
+                galleryContent.innerHTML = '';
+                galleryContent.appendChild(imageGrid);
+            }
+
+            updateStats() {
+                const photoCount = document.getElementById('photoCount');
+                photoCount.textContent = this.photos.length;
+            }
+
+            viewPhoto(photoId) {
+                const photo = this.photos.find(p => p.id == photoId);
+                if (!photo) return;
+
+                const modal = document.getElementById('imageModal');
+                const modalImage = document.getElementById('modalImage');
+                modalImage.src = photo.data;
+                modal.classList.add('active');
+            }
+
+            closeModal() {
+                const modal = document.getElementById('imageModal');
+                modal.classList.remove('active');
+            }
+
+            downloadPhoto(photoId) {
+                const photo = this.photos.find(p => p.id == photoId);
+                if (!photo) return;
+
+                const link = document.createElement('a');
+                link.href = photo.data;
+                link.download = photo.name;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
+            deletePhoto(photoId) {
+                if (!confirm('Delete this photo?')) return;
+                
+                this.photos = this.photos.filter(p => p.id != photoId);
+                this.savePhotos();
+                this.updateGallery();
+                this.updateStats();
+            }
+
+            clearAllPhotos() {
+                if (this.photos.length === 0) {
+                    alert('No photos to clear!');
+                    return;
+                }
+
+                if (!confirm(`Delete all ${this.photos.length} photos? This cannot be undone!`)) return;
+                
+                this.photos = [];
+                this.savePhotos();
+                this.updateGallery();
+                this.updateStats();
+            }
+        }
+
+        const photoManager = new PhotoManager();
+    </script>
+</body>
+</html>

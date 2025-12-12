@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <link rel="icon" type="image/x-icon" href="/projects/favicon.ico"> 
+    <title>MotionCam - Automatic Motion Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            padding: 20px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .camera-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .video-container {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .video-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .video-wrapper {
+            position: relative;
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            aspect-ratio: 16/9;
+        }
+
+        .video-wrapper video, .video-wrapper canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .motion-overlay {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .motion-inactive {
+            background: rgba(76, 175, 80, 0.9);
+            color: white;
+        }
+
+        .motion-active {
+            background: rgba(244, 67, 54, 0.9);
+            color: white;
+            animation: pulse 0.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .controls-section {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-label {
+            font-weight: 600;
+            color: #555;
+            font-size: 0.9rem;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .slider {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #2196F3;
+            cursor: pointer;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #2196F3;
+            cursor: pointer;
+        }
+
+        .slider-value {
+            min-width: 40px;
+            text-align: center;
+            font-weight: 600;
+            color: #2196F3;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-height: 44px;
+            min-width: 44px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(145deg, #2196F3, #1976D2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(33, 150, 243, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(145deg, #f44336, #d32f2f);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(244, 67, 54, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .stats-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #2196F3;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .gallery-section {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .gallery-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .gallery-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .image-item {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f8f9fa;
+            aspect-ratio: 1;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .image-item:hover {
+            transform: scale(1.05);
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-actions {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .image-item:hover .image-actions {
+            opacity: 1;
+        }
+
+        .download-btn, .delete-btn {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 5px;
+            min-height: 44px;
+            min-width: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .download-btn:hover, .delete-btn:hover {
+            transform: scale(1.2);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            max-width: 90%;
+            max-height: 90%;
+            position: relative;
+        }
+
+        .modal-content img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 10px;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: -40px;
+            right: 0;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+            min-height: 44px;
+            min-width: 44px;
+        }
+
+        .confirm-modal {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .confirm-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .confirm-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .confirm-message {
+            font-size: 1rem;
+            color: #666;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .confirm-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .confirm-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-height: 44px;
+            min-width: 100px;
+        }
+
+        .confirm-btn-primary {
+            background: linear-gradient(145deg, #f44336, #d32f2f);
+            color: white;
+        }
+
+        .confirm-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(244, 67, 54, 0.3);
+        }
+
+        .confirm-btn-secondary {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .confirm-btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .camera-section {
+                grid-template-columns: 1fr;
+            }
+
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-section {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .image-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+                gap: 10px;
+            }
+
+            .gallery-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-section {
+                grid-template-columns: 1fr;
+            }
+
+            .image-grid {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+                gap: 8px;
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🎥 MotionCam</h1>
+            <p>Automatic motion detection and capture</p>
+        </header>
+
+        <div class="stats-section">
+            <div class="stat-card">
+                <div class="stat-number" id="motionCount">0</div>
+                <div class="stat-label">Motions Detected</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="photoCount">0</div>
+                <div class="stat-label">Photos Captured</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="sessionTime">0:00</div>
+                <div class="stat-label">Session Time</div>
+            </div>
+        </div>
+
+        <section class="camera-section">
+            <div class="video-container">
+                <h3 class="video-title">📹 Live Camera</h3>
+                <div class="video-wrapper">
+                    <video id="videoElement" autoplay playsinline></video>
+                    <div class="motion-overlay motion-inactive" id="motionStatus">No Motion</div>
+                </div>
+            </div>
+            <div class="video-container">
+                <h3 class="video-title">🔍 Motion Detection</h3>
+                <div class="video-wrapper">
+                    <canvas id="motionCanvas"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="controls-section">
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label class="control-label">Motion Sensitivity (%)</label>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="sensitivitySlider" min="1" max="50" value="8">
+                        <span class="slider-value" id="sensitivityValue">8</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Capture Delay (ms)</label>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="delaySlider" min="0" max="5000" step="100" value="200">
+                        <span class="slider-value" id="delayValue">200</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Detection Zone</label>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="zoneSlider" min="25" max="100" value="70">
+                        <span class="slider-value" id="zoneValue">70%</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Start Timer (seconds)</label>
+                    <div class="slider-container">
+                        <input type="range" class="slider" id="timerSlider" min="0" max="30" value="7">
+                        <span class="slider-value" id="timerValue">7</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Camera</label>
+                    <div class="slider-container">
+                        <select id="cameraSelect" class="btn" style="width: 100%; justify-content: flex-start;">
+                            <option value="environment">📷 Rear Camera</option>
+                            <option value="user">🤳 Front Camera</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="button-group">
+                <button class="btn btn-primary" id="startBtn">
+                    <span>▶️</span>
+                    <span>Start Detection</span>
+                </button>
+                <button class="btn btn-primary" id="timerStartBtn">
+                    <span>⏰</span>
+                    <span>Start with Timer</span>
+                </button>
+                <button class="btn btn-danger" id="stopBtn" disabled>
+                    <span>⏹️</span>
+                    <span>Stop Detection</span>
+                </button>
+                <button class="btn btn-primary" id="clearBtn">
+                    <span>🗑️</span>
+                    <span>Clear All</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="gallery-section">
+            <div class="gallery-header">
+                <h2 class="gallery-title">📸 Motion Captures</h2>
+            </div>
+            <div id="galleryContent">
+                <div class="empty-state">
+                    <div class="empty-state-icon">🎥</div>
+                    <h3>No motion detected yet</h3>
+                    <p>Start motion detection to begin capturing images automatically!</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="modal" id="imageModal">
+        <div class="modal-content">
+            <button class="modal-close" id="modalClose">✕</button>
+            <img id="modalImage" src="" alt="Full size image">
+        </div>
+    </div>
+
+    <div class="modal" id="confirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-icon" id="confirmIcon">⚠️</div>
+            <h3 class="confirm-title" id="confirmTitle">Confirm Action</h3>
+            <p class="confirm-message" id="confirmMessage">Are you sure?</p>
+            <div class="confirm-buttons">
+                <button class="confirm-btn confirm-btn-secondary" id="confirmCancel">Cancel</button>
+                <button class="confirm-btn confirm-btn-primary" id="confirmOk">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class MotionDetector {
+            constructor() {
+                this.photos = [];
+                this.motionCount = 0;
+                this.isDetecting = false;
+                this.stream = null;
+                this.lastCaptureTime = 0;
+                this.sessionStartTime = null;
+                this.previousFrame = null;
+                this.sessionTimer = null;
+                
+                // Settings
+                this.sensitivity = 8;
+                this.captureDelay = 200; // milliseconds
+                this.detectionZone = 0.70;
+                this.startTimer = 7;
+                this.cameraFacing = 'environment';
+                
+                this.init();
+            }
+
+            init() {
+                this.loadPhotos();
+                this.setupEventListeners();
+                this.updateGallery();
+                this.updateStats();
+            }
+
+            setupEventListeners() {
+                const startBtn = document.getElementById('startBtn');
+                const timerStartBtn = document.getElementById('timerStartBtn');
+                const stopBtn = document.getElementById('stopBtn');
+                const clearBtn = document.getElementById('clearBtn');
+                const sensitivitySlider = document.getElementById('sensitivitySlider');
+                const delaySlider = document.getElementById('delaySlider');
+                const zoneSlider = document.getElementById('zoneSlider');
+                const timerSlider = document.getElementById('timerSlider');
+                const cameraSelect = document.getElementById('cameraSelect');
+                const modal = document.getElementById('imageModal');
+                const modalClose = document.getElementById('modalClose');
+                const confirmModal = document.getElementById('confirmModal');
+                const confirmCancel = document.getElementById('confirmCancel');
+                const confirmOk = document.getElementById('confirmOk');
+
+                startBtn.addEventListener('click', () => this.startDetection());
+                timerStartBtn.addEventListener('click', () => this.startWithTimer());
+                stopBtn.addEventListener('click', () => this.stopDetection());
+                clearBtn.addEventListener('click', () => this.clearAllPhotos());
+                
+                sensitivitySlider.addEventListener('input', (e) => {
+                    this.sensitivity = parseInt(e.target.value);
+                    document.getElementById('sensitivityValue').textContent = this.sensitivity;
+                });
+                
+                delaySlider.addEventListener('input', (e) => {
+                    this.captureDelay = parseInt(e.target.value);
+                    document.getElementById('delayValue').textContent = e.target.value;
+                });
+                
+                zoneSlider.addEventListener('input', (e) => {
+                    this.detectionZone = parseInt(e.target.value) / 100;
+                    document.getElementById('zoneValue').textContent = e.target.value + '%';
+                });
+                
+                timerSlider.addEventListener('input', (e) => {
+                    this.startTimer = parseInt(e.target.value);
+                    document.getElementById('timerValue').textContent = e.target.value;
+                });
+                
+                cameraSelect.addEventListener('change', (e) => {
+                    this.cameraFacing = e.target.value;
+                });
+                
+                modalClose.addEventListener('click', () => this.closeModal());
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) this.closeModal();
+                });
+
+                confirmCancel.addEventListener('click', () => this.closeConfirmModal());
+                confirmModal.addEventListener('click', (e) => {
+                    if (e.target === confirmModal) this.closeConfirmModal();
+                });
+            }
+
+            async startDetection() {
+                const videoElement = document.getElementById('videoElement');
+                const startBtn = document.getElementById('startBtn');
+                const timerStartBtn = document.getElementById('timerStartBtn');
+                const stopBtn = document.getElementById('stopBtn');
+
+                try {
+                    // Try to get the selected camera with fallback
+                    let constraints = {
+                        video: { 
+                            facingMode: this.cameraFacing,
+                            width: { ideal: 640 },
+                            height: { ideal: 480 }
+                        }
+                    };
+
+                    // On mobile, try to get rear camera first if environment is selected
+                    if (this.cameraFacing === 'environment' && /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+                        try {
+                            // Try exact rear camera constraint first
+                            constraints.video.facingMode = { exact: 'environment' };
+                            this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+                        } catch (exactError) {
+                            // Fallback to non-exact constraint
+                            console.log('Exact rear camera not available, trying fallback...');
+                            constraints.video.facingMode = 'environment';
+                            this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+                        }
+                    } else {
+                        this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    }
+                    
+                    videoElement.srcObject = this.stream;
+                    this.isDetecting = true;
+                    this.sessionStartTime = Date.now();
+                    
+                    startBtn.disabled = true;
+                    timerStartBtn.disabled = true;
+                    stopBtn.disabled = false;
+                    
+                    this.startSessionTimer();
+                    this.detectMotion();
+                } catch (error) {
+                    console.error('Camera access denied:', error);
+                    this.showConfirmModal(
+                        '📷 Camera Access Required',
+                        'Please allow camera access to use motion detection. Refresh the page and try again.',
+                        null,
+                        'OK'
+                    );
+                }
+            }
+
+            async startWithTimer() {
+                const timerSeconds = this.startTimer;
+                
+                if (timerSeconds === 0) {
+                    this.startDetection();
+                    return;
+                }
+
+                const startBtn = document.getElementById('startBtn');
+                const timerStartBtn = document.getElementById('timerStartBtn');
+                const motionStatus = document.getElementById('motionStatus');
+                
+                startBtn.disabled = true;
+                timerStartBtn.disabled = true;
+                
+                let remainingTime = timerSeconds;
+                motionStatus.textContent = `Starting in ${remainingTime}s...`;
+                motionStatus.className = 'motion-overlay motion-active';
+
+                const countdownInterval = setInterval(() => {
+                    remainingTime--;
+                    if (remainingTime > 0) {
+                        motionStatus.textContent = `Starting in ${remainingTime}s...`;
+                    } else {
+                        clearInterval(countdownInterval);
+                        this.startDetection();
+                    }
+                }, 1000);
+
+                // Store interval ID so we can cancel if needed
+                this.countdownInterval = countdownInterval;
+            }
+
+            stopDetection() {
+                this.isDetecting = false;
+                
+                if (this.stream) {
+                    this.stream.getTracks().forEach(track => track.stop());
+                    this.stream = null;
+                }
+                
+                if (this.sessionTimer) {
+                    clearInterval(this.sessionTimer);
+                    this.sessionTimer = null;
+                }
+                
+                if (this.countdownInterval) {
+                    clearInterval(this.countdownInterval);
+                    this.countdownInterval = null;
+                }
+                
+                const startBtn = document.getElementById('startBtn');
+                const timerStartBtn = document.getElementById('timerStartBtn');
+                const stopBtn = document.getElementById('stopBtn');
+                const videoElement = document.getElementById('videoElement');
+                
+                startBtn.disabled = false;
+                timerStartBtn.disabled = false;
+                stopBtn.disabled = true;
+                videoElement.srcObject = null;
+                
+                this.previousFrame = null;
+                this.updateMotionStatus(false);
+            }
+
+            startSessionTimer() {
+                this.sessionTimer = setInterval(() => {
+                    if (this.sessionStartTime) {
+                        const elapsed = Date.now() - this.sessionStartTime;
+                        const minutes = Math.floor(elapsed / 60000);
+                        const seconds = Math.floor((elapsed % 60000) / 1000);
+                        document.getElementById('sessionTime').textContent = 
+                            `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                    }
+                }, 1000);
+            }
+
+            detectMotion() {
+                if (!this.isDetecting) return;
+
+                const videoElement = document.getElementById('videoElement');
+                const motionCanvas = document.getElementById('motionCanvas');
+                const context = motionCanvas.getContext('2d');
+
+                if (videoElement.readyState === videoElement.HAVE_ENOUGH_DATA) {
+                    motionCanvas.width = videoElement.videoWidth;
+                    motionCanvas.height = videoElement.videoHeight;
+
+                    context.drawImage(videoElement, 0, 0, motionCanvas.width, motionCanvas.height);
+                    const currentFrame = context.getImageData(0, 0, motionCanvas.width, motionCanvas.height);
+
+                    if (this.previousFrame) {
+                        const motion = this.calculateMotion(this.previousFrame, currentFrame);
+                        
+                        // Draw motion visualization
+                        this.drawMotionVisualization(context, this.previousFrame, currentFrame, motion);
+                        
+                        if (motion > this.sensitivity) {
+                            this.handleMotionDetected();
+                            this.updateMotionStatus(true);
+                        } else {
+                            this.updateMotionStatus(false);
+                        }
+                    }
+
+                    this.previousFrame = currentFrame;
+                }
+
+                requestAnimationFrame(() => this.detectMotion());
+            }
+
+            calculateMotion(prevFrame, currentFrame) {
+                const width = currentFrame.width;
+                const height = currentFrame.height;
+                const zoneStartX = Math.floor(width * (1 - this.detectionZone) / 2);
+                const zoneStartY = Math.floor(height * (1 - this.detectionZone) / 2);
+                const zoneWidth = Math.floor(width * this.detectionZone);
+                const zoneHeight = Math.floor(height * this.detectionZone);
+
+                let motionPixels = 0;
+                let totalPixels = 0;
+                const threshold = 30; // Lower threshold for more sensitivity
+
+                // Sample every 2nd pixel for better performance and accuracy
+                for (let y = zoneStartY; y < zoneStartY + zoneHeight; y += 2) {
+                    for (let x = zoneStartX; x < zoneStartX + zoneWidth; x += 2) {
+                        const i = (y * width + x) * 4;
+                        
+                        const rDiff = Math.abs(currentFrame.data[i] - prevFrame.data[i]);
+                        const gDiff = Math.abs(currentFrame.data[i + 1] - prevFrame.data[i + 1]);
+                        const bDiff = Math.abs(currentFrame.data[i + 2] - prevFrame.data[i + 2]);
+                        
+                        const totalDiff = rDiff + gDiff + bDiff;
+                        
+                        if (totalDiff > threshold) {
+                            motionPixels++;
+                        }
+                        totalPixels++;
+                    }
+                }
+
+                return totalPixels > 0 ? (motionPixels / totalPixels) * 100 : 0;
+            }
+
+            drawMotionVisualization(context, prevFrame, currentFrame, motionLevel) {
+                const width = currentFrame.width;
+                const height = currentFrame.height;
+                const zoneStartX = Math.floor(width * (1 - this.detectionZone) / 2);
+                const zoneStartY = Math.floor(height * (1 - this.detectionZone) / 2);
+                const zoneWidth = Math.floor(width * this.detectionZone);
+                const zoneHeight = Math.floor(height * this.detectionZone);
+
+                // Clear canvas and redraw current frame
+                context.putImageData(currentFrame, 0, 0);
+
+                // Draw detection zone rectangle
+                context.strokeStyle = motionLevel > this.sensitivity ? '#ff4444' : '#44ff44';
+                context.lineWidth = 3;
+                context.strokeRect(zoneStartX, zoneStartY, zoneWidth, zoneHeight);
+
+                // Highlight motion areas
+                const threshold = 30;
+                for (let y = zoneStartY; y < zoneStartY + zoneHeight; y += 8) {
+                    for (let x = zoneStartX; x < zoneStartX + zoneWidth; x += 8) {
+                        const i = (y * width + x) * 4;
+                        
+                        const rDiff = Math.abs(currentFrame.data[i] - prevFrame.data[i]);
+                        const gDiff = Math.abs(currentFrame.data[i + 1] - prevFrame.data[i + 1]);
+                        const bDiff = Math.abs(currentFrame.data[i + 2] - prevFrame.data[i + 2]);
+                        
+                        const totalDiff = rDiff + gDiff + bDiff;
+                        
+                        if (totalDiff > threshold) {
+                            context.fillStyle = `rgba(255, 0, 0, ${Math.min(totalDiff / 255, 0.8)})`;
+                            context.fillRect(x - 2, y - 2, 4, 4);
+                        }
+                    }
+                }
+
+                // Add motion level text
+                context.fillStyle = 'white';
+                context.strokeStyle = 'black';
+                context.lineWidth = 3;
+                context.font = 'bold 16px Arial';
+                const text = `Motion: ${motionLevel.toFixed(1)}%`;
+                context.strokeText(text, 10, 25);
+                context.fillText(text, 10, 25);
+            }
+
+            handleMotionDetected() {
+                const now = Date.now();
+                
+                if (now - this.lastCaptureTime >= this.captureDelay) {
+                    console.log('Motion detected! Capturing image...');
+                    this.captureMotionImage();
+                    this.lastCaptureTime = now;
+                    this.motionCount++;
+                    this.updateStats();
+                }
+            }
+
+            captureMotionImage() {
+                const videoElement = document.getElementById('videoElement');
+                
+                if (!videoElement || videoElement.videoWidth === 0) {
+                    console.error('Video element not ready for capture');
+                    return;
+                }
+
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+
+                canvas.width = videoElement.videoWidth;
+                canvas.height = videoElement.videoHeight;
+                context.drawImage(videoElement, 0, 0);
+
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        console.error('Failed to create blob from canvas');
+                        return;
+                    }
+
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        if (!e.target || !e.target.result) {
+                            console.error('Failed to read blob as data URL');
+                            return;
+                        }
+
+                        const photo = {
+                            id: Date.now(),
+                            data: e.target.result,
+                            timestamp: new Date().toISOString(),
+                            name: `motion_${Date.now()}.jpg`,
+                            motionLevel: this.sensitivity
+                        };
+                        
+                        console.log('Photo captured:', photo.name);
+                        this.photos.push(photo);
+                        this.savePhotos();
+                        this.updateGallery();
+                        this.updateStats();
+                    };
+                    reader.onerror = (error) => {
+                        console.error('FileReader error:', error);
+                    };
+                    reader.readAsDataURL(blob);
+                }, 'image/jpeg', 0.9);
+            }
+
+            updateMotionStatus(isMotion) {
+                const motionStatus = document.getElementById('motionStatus');
+                if (isMotion) {
+                    motionStatus.textContent = 'Motion Detected!';
+                    motionStatus.className = 'motion-overlay motion-active';
+                } else {
+                    motionStatus.textContent = 'No Motion';
+                    motionStatus.className = 'motion-overlay motion-inactive';
+                }
+            }
+
+            savePhotos() {
+                try {
+                    localStorage.setItem('motioncam_photos', JSON.stringify(this.photos));
+                } catch (e) {
+                    console.error('Failed to save photos:', e);
+                }
+            }
+
+            loadPhotos() {
+                try {
+                    const saved = localStorage.getItem('motioncam_photos');
+                    if (saved) {
+                        this.photos = JSON.parse(saved);
+                    }
+                } catch (e) {
+                    console.error('Failed to load photos:', e);
+                    this.photos = [];
+                }
+            }
+
+            updateGallery() {
+                const galleryContent = document.getElementById('galleryContent');
+
+                if (this.photos.length === 0) {
+                    galleryContent.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">🎥</div>
+                            <h3>No motion detected yet</h3>
+                            <p>Start motion detection to begin capturing images automatically!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const imageGrid = document.createElement('div');
+                imageGrid.className = 'image-grid';
+
+                this.photos.slice().reverse().forEach(photo => {
+                    const imageItem = document.createElement('div');
+                    imageItem.className = 'image-item fade-in';
+                    imageItem.innerHTML = `
+                        <img src="${photo.data}" alt="${photo.name}" onclick="motionDetector.viewPhoto('${photo.id}')">
+                        <div class="image-actions">
+                            <button class="download-btn" onclick="motionDetector.downloadPhoto('${photo.id}')" title="Download">⬇️</button>
+                            <button class="delete-btn" onclick="motionDetector.deletePhoto('${photo.id}')" title="Delete">🗑️</button>
+                        </div>
+                    `;
+                    imageGrid.appendChild(imageItem);
+                });
+
+                galleryContent.innerHTML = '';
+                galleryContent.appendChild(imageGrid);
+            }
+
+            updateStats() {
+                document.getElementById('motionCount').textContent = this.motionCount;
+                document.getElementById('photoCount').textContent = this.photos.length;
+            }
+
+            viewPhoto(photoId) {
+                const photo = this.photos.find(p => p.id == photoId);
+                if (!photo) return;
+
+                const modal = document.getElementById('imageModal');
+                const modalImage = document.getElementById('modalImage');
+                modalImage.src = photo.data;
+                modal.classList.add('active');
+            }
+
+            closeModal() {
+                const modal = document.getElementById('imageModal');
+                modal.classList.remove('active');
+            }
+
+            showConfirmModal(icon, title, message, onConfirm, confirmText) {
+                confirmText = confirmText || 'Confirm';
+                
+                const confirmModal = document.getElementById('confirmModal');
+                const confirmIcon = document.getElementById('confirmIcon');
+                const confirmTitle = document.getElementById('confirmTitle');
+                const confirmMessage = document.getElementById('confirmMessage');
+                const confirmOk = document.getElementById('confirmOk');
+
+                confirmIcon.textContent = icon;
+                confirmTitle.textContent = title;
+                confirmMessage.textContent = message;
+                confirmOk.textContent = confirmText;
+
+                // Store the callback for later use
+                this.pendingConfirmCallback = onConfirm;
+
+                // Remove previous event listener by replacing the button
+                const newConfirmOk = confirmOk.cloneNode(true);
+                confirmOk.parentNode.replaceChild(newConfirmOk, confirmOk);
+
+                // Add new event listener
+                newConfirmOk.addEventListener('click', () => {
+                    if (this.pendingConfirmCallback) {
+                        this.pendingConfirmCallback();
+                    }
+                    this.closeConfirmModal();
+                });
+
+                confirmModal.classList.add('active');
+            }
+
+            closeConfirmModal() {
+                const confirmModal = document.getElementById('confirmModal');
+                confirmModal.classList.remove('active');
+            }
+
+            downloadPhoto(photoId) {
+                const photo = this.photos.find(p => p.id == photoId);
+                if (!photo) return;
+
+                const link = document.createElement('a');
+                link.href = photo.data;
+                link.download = photo.name;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
+            deletePhoto(photoId) {
+                if (confirm('Delete this motion capture?')) {
+                    this.photos = this.photos.filter(p => p.id != photoId);
+                    this.savePhotos();
+                    this.updateGallery();
+                    this.updateStats();
+                }
+            }
+
+            clearAllPhotos() {
+                if (this.photos.length === 0) {
+                    alert('No photos to clear!');
+                    return;
+                }
+
+                if (confirm('Delete all ' + this.photos.length + ' motion captures? This cannot be undone!')) {
+                    this.photos = [];
+                    this.motionCount = 0;
+                    this.savePhotos();
+                    this.updateGallery();
+                    this.updateStats();
+                }
+            }
+        }
+
+        const motionDetector = new MotionDetector();
+    </script>
+</body>
+</html>

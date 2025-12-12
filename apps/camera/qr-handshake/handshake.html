@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Start Handshake</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f4f4f4; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .card { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .btn { background: #007bff; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; margin: 5px; }
+        .btn:hover { background: #0056b3; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 20px; border-radius: 8px; max-width: 90%; text-align: center; }
+        #qr-code { cursor: pointer; max-width: 100%; height: auto; }
+        #qr-code img { max-width: 100%; height: auto; }
+        #qr-code canvas { max-width: 100%; height: auto; }
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #28a745; color: white; padding: 10px; border-radius: 5px; display: none; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>2FA Handshake</h1>
+        <p>Generate a challenge QR here, scan it on the other device, then scan the response QR back here to complete the handshake.</p>
+        <div class="card">
+            <button id="start-handshake" class="btn">Start Handshake</button>
+            <p>Generate challenge QR, scan on other device, then scan response here.</p>
+        </div>
+        <a href="index.html"><button class="btn">Back to Dashboard</button></a>
+    </div>
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div id="modal-body">
+                <h2>Challenge QR - Scan on other device</h2>
+                <div id="qr-code"></div>
+                <button id="scan-response" class="btn">Scan Response</button>
+                <button id="modal-close" class="btn" style="background: #dc3545;">Close</button>
+            </div>
+        </div>
+    </div>
+    <div id="toast" class="toast"></div>
+    <script>
+        let currentNonce;
+        document.getElementById('start-handshake').onclick = function() {
+            currentNonce = Math.random().toString(36);
+            const devices = JSON.parse(localStorage.getItem('devices') || '[]');
+            const deviceName = devices.length > 0 ? devices[0].name : 'Unknown Device';
+            const data = { type: 'handshake_challenge', nonce: currentNonce, deviceName };
+            const isDesktop = window.innerWidth > 768;
+            const qrSize = isDesktop ? 400 : Math.min(256, window.innerWidth * 0.8);
+            new QRCode(document.getElementById('qr-code'), {
+                text: JSON.stringify(data),
+                width: qrSize,
+                height: qrSize
+            });
+            document.getElementById('modal').style.display = 'flex';
+        };
+        document.getElementById('scan-response').onclick = function() {
+            document.getElementById('modal-body').innerHTML = '<h2>Scan Response QR</h2><div id="reader" style="width: 100%;"></div><button id="cancel-scan" class="btn" style="background: #dc3545; margin-top: 10px;">Cancel Scan</button>';
+            let isScanning = true;
+            const html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 30, qrbox: { width: 300, height: 300 } });
+            html5QrcodeScanner.render((decodedText) => {
+                if (!isScanning) return;
+                isScanning = false;
+                try {
+                    const data = JSON.parse(decodedText);
+                    if (data.type === 'handshake_response' && data.nonce === currentNonce) {
+                        const expected = CryptoJS.HmacSHA256(currentNonce, 'temp-secret').toString();
+                        console.log('Expected response:', expected, 'Received:', data.response);
+                        if (data.response === expected) {
+                            showToast('Handshake successful');
+                            html5QrcodeScanner.clear();
+                            // Save handshake to localStorage with device name from response
+                            let handshakes = JSON.parse(localStorage.getItem('handshakes') || '[]');
+                            handshakes.push({ deviceName: data.deviceName || 'Unknown Device', timestamp: Date.now() });
+                            localStorage.setItem('handshakes', JSON.stringify(handshakes));
+                            // Redirect to index after successful handshake
+                            setTimeout(() => window.location.href = 'index.html', 1000);
+                        } else {
+                            console.log('Handshake failed: nonce mismatch or invalid response');
+                            showToast('Invalid response');
+                            setTimeout(() => isScanning = true, 3000);
+                        }
+                    }
+                } catch (e) {
+                    showToast('Invalid QR');
+                    setTimeout(() => isScanning = true, 3000);
+                }
+            });
+        };
+        document.addEventListener('click', function(e) {
+            if (e.target && e.target.id === 'cancel-scan') {
+                html5QrcodeScanner.clear();
+                document.getElementById('modal').style.display = 'none';
+            }
+        });
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 3000);
+        }
+
+    </script>
+</body>
+</html>

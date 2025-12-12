@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Device Manager - Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f4f4f4; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .card { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .btn { background: #007bff; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; margin: 5px; }
+        .btn:hover { background: #0056b3; }
+        .grid { display: flex; flex-wrap: wrap; gap: 10px; }
+        .grid > div { flex: 1 1 45%; min-width: 200px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 20px; border-radius: 8px; max-width: 90%; }
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #28a745; color: white; padding: 10px; border-radius: 5px; display: none; }
+        @media (max-width: 600px) { .grid > div { flex: 1 1 100%; } }
+    </style>
+    <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>Device Manager Dashboard</h1>
+        <div class="grid">
+            <div class="card">
+                <h2>Devices</h2>
+                <div id="devices-list"></div>
+            </div>
+            <div class="card">
+                <h2>Tokens</h2>
+                <div id="tokens-list"></div>
+            </div>
+            <div class="card">
+                <h2>Handshakes</h2>
+                <div id="handshakes-list"></div>
+            </div>
+        </div>
+        <div>
+            <a href="register.html"><button class="btn">Register Device</button></a>
+            <a href="token.html"><button class="btn">Generate Token</button></a>
+            <a href="scanner.html"><button class="btn">Scan QR</button></a>
+            <a href="handshake.html"><button class="btn">Start Handshake</button></a>
+            <a href="settings.html"><button class="btn">Settings</button></a>
+        </div>
+    </div>
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span id="modal-close" style="float:right; cursor:pointer;">&times;</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+    <div id="toast" class="toast"></div>
+    <script>
+        function loadData() {
+            const devices = JSON.parse(localStorage.getItem('devices') || '[]');
+            const tokens = JSON.parse(localStorage.getItem('tokens') || '[]');
+            const handshakes = JSON.parse(localStorage.getItem('handshakes') || '[]');
+            const deviceMap = {};
+            devices.forEach(d => deviceMap[d.id] = d.name);
+            document.getElementById('devices-list').innerHTML = devices.map(d => `<p>${d.name} (${d.id})</p>`).join('');
+            document.getElementById('tokens-list').innerHTML = tokens.map(t => `<p>${t.function} for ${deviceMap[t.deviceId] || 'Unknown'} - Expires: ${new Date(t.expiry).toLocaleString()}</p>`).join('');
+            document.getElementById('handshakes-list').innerHTML = handshakes.map(h => `<p>Handshake with ${h.deviceName || 'Unknown'} at ${new Date(h.timestamp).toLocaleString()}</p>`).join('');
+        }
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 3000);
+        }
+        document.getElementById('modal-close').onclick = () => document.getElementById('modal').style.display = 'none';
+        window.onload = loadData;
+    </script>
+</body>
+</html>
